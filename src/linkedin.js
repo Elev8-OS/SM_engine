@@ -175,7 +175,7 @@ export function chatCard({ messages, topic, points, tag }) {
     return { who: (who || '').trim(), name: (name || '').trim(), text: rest.join('::').trim() };
   });
   const pts = (Array.isArray(points) ? points : points ? [points] : []).filter(Boolean);
-  const card = { type: 'chat', tag: tag || 'Aus dem Alltag', title: undefined, messages: list, footer: '*Name geändert. Echter Gesprächsausschnitt, anonymisiert und leicht gekürzt.' };
+  const card = { type: 'chat', tag: tag || 'Aus dem Alltag', title: undefined, messages: list, footer: '*Name geändert. Echter Gesprächsausschnitt, anonymisiert.' };
   return { card, facts: { kind: 'chat', topic: topic || null, points: pts, messages: list.map((m) => ({ name: m.name, who: m.who, text: m.text })) } };
 }
 
