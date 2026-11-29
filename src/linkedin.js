@@ -168,14 +168,14 @@ export function caseCard({ customerLabel, metric, before, after, delta, caption 
  * A short excerpt of a real conversation. The caller (Make + Claude) rewrites it first: invented first names marked with a *, no personal details.
  * messages: [{ who: 'guest'|'host', name: 'Mara*', text }] or strings "guest::Mara*::text".
  */
-export function chatCard({ messages, topic, points, tag }) {
+export function chatCard({ messages, topic, points, tag, footer }) {
   const list = (Array.isArray(messages) ? messages : messages ? [messages] : []).map((m) => {
     if (typeof m !== 'string') return m;
     const [who, name, ...rest] = m.split('::');
     return { who: (who || '').trim(), name: (name || '').trim(), text: rest.join('::').trim() };
   });
   const pts = (Array.isArray(points) ? points : points ? [points] : []).filter(Boolean);
-  const card = { type: 'chat', tag: tag || 'Aus dem Alltag', title: undefined, messages: list, footer: '*Name geändert. Echter Gesprächsausschnitt, anonymisiert.' };
+  const card = { type: 'chat', tag: tag || 'Aus dem Alltag', title: undefined, messages: list, footer: footer ? String(footer).slice(0, 120) : '*Name geändert. Echter Gesprächsausschnitt, anonymisiert.' };
   return { card, facts: { kind: 'chat', topic: topic || null, points: pts, messages: list.map((m) => ({ name: m.name, who: m.who, text: m.text })) } };
 }
 
