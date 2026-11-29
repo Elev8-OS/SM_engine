@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 import { renderCard, validateCard } from '../src/card.js';
-import { cancellationsByChannel, cancellationCard, occupancyCard, leadTimeCard, questionCard, caseCard, buildSource, buildPrompt, guardJob, privateProblem, fmt, lastFullMonth } from '../src/linkedin.js';
+import { chatCard, cancellationsByChannel, cancellationCard, occupancyCard, leadTimeCard, questionCard, caseCard, buildSource, buildPrompt, guardJob, privateProblem, fmt, lastFullMonth } from '../src/linkedin.js';
 
 let n = 0;
 const t = async (name, fn) => { await fn(); n++; console.log('ok', name); };
@@ -106,11 +106,30 @@ await t('prompt carries the rules and the facts', () => {
   assert.match(buildPrompt({}, { cta: false }), /Kein Verkaufs-CTA/);
 });
 
+await t('chat card: invented names with *, footer, prompt rules, privacy guard', () => {
+  const { card, facts } = chatCard({
+    topic: 'Check-in',
+    points: ['Check-in-Zeit steht im Guest Guide', 'Spätanreise läuft über automatische Nachricht'],
+    messages: ['guest::Mara*::Hallo, können wir schon um 13 Uhr einchecken? Wir kommen früher an als geplant.', 'host::Jonas*::Ab 15 Uhr ist das Zimmer bereit. Gepäck können Sie gern vorher abstellen.']
+  });
+  validateCard(card);
+  assert.equal(card.messages.length, 2);
+  assert.equal(card.messages[0].who, 'guest');
+  assert.match(card.footer, /Name geändert/);
+  assert.equal(facts.kind, 'chat');
+  assert.match(buildPrompt(facts), /Name geändert/);
+  assert.doesNotMatch(buildPrompt(questionCard({ question: 'x', points: ['y'] }).facts), /Gesprächsausschnitt/);
+  assert.throws(() => validateCard(chatCard({ messages: ['guest::Mara::Hallo'] }).card), /marked with a \*/);
+  assert.throws(() => guardJob({ card: chatCard({ messages: ['guest::Mara*::Schreib mir an mara@example.com'] }).card }), /email/);
+  assert.throws(() => validateCard(chatCard({ messages: ['gast::Mara*::Hallo'] }).card), /guest or host/);
+});
+
 await t('cards render at the right size in both formats, for every type', async () => {
   const cards = [
     cancellationCard(CANCEL, OCT).card,
     occupancyCard({ occupancy_pct: '78.2', total_booked_nights: '1309', total_available_nights: 1674, total_listings: 54 }, OCT).card,
     questionCard({ question: 'Wie läuft die Kurtaxe automatisch?', points: ['Hängt an Gästezahl und Aufenthalt', 'Regeln unterscheiden sich je Gemeinde', 'Heute meist von Hand abgeglichen'] }).card,
+    chatCard({ messages: ['guest::Mara*::Hallo, können wir schon um 13 Uhr einchecken? Wir kommen früher an als geplant.', 'host::Jonas*::Ab 15 Uhr ist das Zimmer bereit. Gepäck können Sie gern vorher abstellen, der Code steht im Guest Guide.'], topic: 'Check-in', points: ['a'] }).card,
     caseCard({ customerLabel: 'Betreiber mit 40 Einheiten', metric: 'Zeit für Gästenachrichten', before: { value: '14 h', label: 'pro Woche' }, after: { value: '3 h', label: 'pro Woche' }, delta: '-79 %', caption: 'nach 8 Wochen mit ElevAI' }).card
   ];
   const out = path.resolve('out/linkedin');

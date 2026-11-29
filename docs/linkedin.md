@@ -43,3 +43,11 @@ Images are stored in S3 (presigned link, 7 days). Without S3 no GHL draft is cre
 ## Test
 
 `node test/linkedin.js` (renders every card type in both formats into `out/linkedin`).
+
+## Chat excerpt card (`source: "chat"`)
+
+A short excerpt of a real conversation, shown as two or three chat bubbles. Used for guest questions (Hostbuddy) and customer questions.
+
+- The caller rewrites the excerpt first (Make + Claude): invented first names, personal details removed, lightly shortened. The engine refuses names without a `*` at the end, emails, phone numbers, IBANs and links.
+- Body fields: `source=chat`, `messages` (repeat the field; each value `guest::Mara*::text` or `host::Jonas*::text`, up to 4), `topic`, `points` (repeat, for the post text).
+- The footer says "*Name geändert. Echter Gesprächsausschnitt, anonymisiert und leicht gekürzt." The post text starts with the excerpt and repeats the footer line.
