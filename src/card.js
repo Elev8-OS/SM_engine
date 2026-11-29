@@ -17,7 +17,7 @@ const LOGO = new URL('../assets/brand/elev8-logo.svg', import.meta.url);
 
 /** portrait = 4:5 (default), square = 1:1 */
 export const CARD_FORMATS = { portrait: { height: 1350, scale: 1 }, square: { height: 1080, scale: 0.8 } };
-export const CARD_TYPES = ['bars', 'stat', 'question', 'compare'];
+export const CARD_TYPES = ['bars', 'stat', 'question', 'compare', 'chat'];
 
 const text = (x, y, str, { fs, weight = 500, fill = INK, anchor = 'start' }) =>
   `<text x="${Math.round(x)}" y="${Math.round(y)}" font-family="${FONT}" font-size="${Math.round(fs)}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}">${esc(str)}</text>`;
@@ -44,7 +44,7 @@ export function validateCard(card) {
     if (typeof v !== 'string') throw new HttpError(400, `card.${name} must be text`);
     if (v.length > max) throw new HttpError(400, `card.${name} must be ${max} characters or less`);
   };
-  str(card.title, 'title', 70, card.type !== 'question');
+  str(card.title, 'title', 70, !['question', 'chat'].includes(card.type));
   str(card.tag, 'tag', 40);
   str(card.sub, 'sub', 120);
   str(card.footer, 'footer', 140);
@@ -66,6 +66,15 @@ export function validateCard(card) {
     str(card.question, 'question', 140, true);
     if (!Array.isArray(card.points) || card.points.length < 1 || card.points.length > 4) throw new HttpError(400, 'question needs 1 to 4 points');
     card.points.forEach((p) => str(p, 'points', 90, true));
+  }
+  if (card.type === 'chat') {
+    if (!Array.isArray(card.messages) || card.messages.length < 1 || card.messages.length > 4) throw new HttpError(400, 'chat needs 1 to 4 messages');
+    for (const m of card.messages) {
+      if (!m || !['guest', 'host'].includes(m.who)) throw new HttpError(400, 'chat message.who must be guest or host');
+      str(m.name, 'messages.name', 24, true);
+      if (!m.name.endsWith('*')) throw new HttpError(400, 'chat names must be invented and marked with a * at the end');
+      str(m.text, 'messages.text', 230, true);
+    }
   }
   if (card.type === 'compare') {
     for (const side of ['before', 'after']) {
@@ -168,7 +177,26 @@ function compareBody(card, y0, y1, s) {
   return svg;
 }
 
-const BODIES = { bars: barsBody, stat: statBody, question: questionBody, compare: compareBody };
+function chatBody(card, y0, y1, s) {
+  const fs = 36 * s;
+  const maxW = 800;
+  let svg = '';
+  let y = y0;
+  for (const m of card.messages) {
+    const left = m.who !== 'host';
+    const x = left ? PAD : W - PAD - maxW;
+    svg += text(x + 10, y + 22 * s, m.name, { fs: 26 * s, weight: 700, fill: GREY });
+    y += 40 * s;
+    const wrapped = wrap(m.text, fs, maxW - 56);
+    const body = lines(wrapped, x + 28, y + 28 * s + fs * 0.8, { fs, weight: 500, lineHeight: 1.25 });
+    const h = body.next - y + 20 * s;
+    svg += `<rect x="${x}" y="${Math.round(y)}" width="${maxW}" height="${Math.round(h)}" rx="28" fill="${left ? TRACK : YELLOW}"/>` + body.svg;
+    y += h + 30 * s;
+  }
+  return svg;
+}
+
+const BODIES = { bars: barsBody, stat: statBody, question: questionBody, compare: compareBody, chat: chatBody };
 
 /** Render one card as a JPG buffer. format: "portrait" (1080x1350) or "square" (1080x1080). */
 export async function renderCard(card, format = 'portrait') {

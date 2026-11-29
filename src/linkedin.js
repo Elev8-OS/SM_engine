@@ -54,6 +54,7 @@ export function privateProblem(...parts) {
 function cardTexts(card) {
   const t = [card.title, card.tag, card.sub, card.footer, card.value, card.caption, card.question, card.delta, card.points];
   for (const r of card.rows || []) t.push(r.label, r.value, r.note);
+  for (const m of card.messages || []) t.push(m.name, m.text);
   for (const side of ['before', 'after']) if (card[side]) t.push(card[side].value, card[side].label);
   return t;
 }
@@ -163,6 +164,21 @@ export function caseCard({ customerLabel, metric, before, after, delta, caption 
   return { card, facts: { kind: 'case', customerLabel, metric, before, after, delta, caption } };
 }
 
+/**
+ * A short excerpt of a real conversation. The caller (Make + Claude) rewrites it first: invented first names marked with a *, no personal details.
+ * messages: [{ who: 'guest'|'host', name: 'Mara*', text }] or strings "guest::Mara*::text".
+ */
+export function chatCard({ messages, topic, points, tag }) {
+  const list = (Array.isArray(messages) ? messages : messages ? [messages] : []).map((m) => {
+    if (typeof m !== 'string') return m;
+    const [who, name, ...rest] = m.split('::');
+    return { who: (who || '').trim(), name: (name || '').trim(), text: rest.join('::').trim() };
+  });
+  const pts = (Array.isArray(points) ? points : points ? [points] : []).filter(Boolean);
+  const card = { type: 'chat', tag: tag || 'Aus dem Alltag', title: undefined, messages: list, footer: '*Name geändert. Echter Gesprächsausschnitt, anonymisiert und leicht gekürzt.' };
+  return { card, facts: { kind: 'chat', topic: topic || null, points: pts, messages: list.map((m) => ({ name: m.name, who: m.who, text: m.text })) } };
+}
+
 /** Build { card, facts } for a source. `tool` is injectable for tests. */
 export async function buildSource(body, { tool = elev8Tool } = {}) {
   const source = String(body?.source || '');
@@ -183,8 +199,9 @@ export async function buildSource(body, { tool = elev8Tool } = {}) {
     return { ...leadTimeCard(r?.results, period), period };
   }
   if (source === 'question') return { ...questionCard(body), period };
+  if (source === 'chat') return { ...chatCard(body), period };
   if (source === 'case') return { ...caseCard(body), period, customer: body.customer };
-  throw new HttpError(400, 'source must be cancellations, occupancy, leadtime, question or case');
+  throw new HttpError(400, 'source must be cancellations, occupancy, leadtime, question, chat or case');
 }
 
 // ---- prompt for the post text --------------------------------------------------------------------------------------------------
@@ -206,6 +223,10 @@ export function buildPrompt(facts, { language = 'de', cta = false } = {}) {
     'Informieren statt nur meinen: ein konkreter Beleg aus FACTS, eine Einordnung, ein Fazit für Gastgeber.',
     cta ? 'Am Ende ein sanfter Hinweis auf eine Demo ("Book a demo" sinngemäß).' : 'Kein Verkaufs-CTA, kein Link.',
     'Datenschutz: keine Namen von Kunden, Gästen oder Mitarbeitenden, keine Firmennamen von Interessenten, keine Angebotspreise, keine Namen von Mitbewerbern. Nutze anonyme Umschreibungen ("ein Betreiber mit 40 Einheiten").',
+    ...(facts?.kind === 'chat' ? [
+      'Der Post beginnt mit dem kurzen Gesprächsausschnitt aus FACTS.messages, so wie er dort steht, die Namen mit *. Das sind erfundene Namen, verwende genau diese und keine anderen.',
+      'Direkt unter dem Ausschnitt steht die Zeile "*Name geändert." Danach die Einordnung für Gastgeber mit den Punkten aus FACTS.points.'
+    ] : []),
     'Höchstens 3 Hashtags am Ende, keine Emojis im Fließtext.',
     ...VOICE,
     'Gib nur den fertigen Posttext zurück, ohne Erklärung.',
