@@ -83,6 +83,32 @@ export async function createDrafts(post, mediaUrls) {
 }
 
 /**
+ * One draft on one platform from plain text and image links (used by the LinkedIn lane).
+ * The account comes from GHL_ACCOUNT_IDS under the platform key, for example {"linkedin":"..."}.
+ * Without that account nothing is sent and the answer says so.
+ */
+export async function createPlatformDraft({ platform, summary, mediaUrls = [], type = 'post' }) {
+  const accountId = (accounts() || {})[platform];
+  if (!accountId) return { ok: false, skipped: `No ${platform} account in GHL_ACCOUNT_IDS. Connect it in GHL first.` };
+  const body = {
+    accountIds: [accountId],
+    summary,
+    media: mediaUrls.map((url) => ({ url, type: 'image/jpeg' })),
+    status: 'draft',
+    type,
+    userId: process.env.GHL_USER_ID
+  };
+  try {
+    const res = await fetch(`${BASE}/social-media-posting/${process.env.GHL_LOCATION_ID}/posts`, { method: 'POST', headers: headers(), body: JSON.stringify(body), signal: AbortSignal.timeout(60000) });
+    const json = await res.json().catch(() => ({}));
+    const id = json?.results?.post?._id || json?.results?.post?.id || json?.post?._id || json?.id || null;
+    return { ok: res.ok, status: res.status, id, response: res.ok ? undefined : json };
+  } catch (e) {
+    return { ok: false, error: String(e.message || e) };
+  }
+}
+
+/**
  * Set drafts to scheduled at a given time. GHL wants the complete post again on an edit
  * (accounts, media, text), not just the new status.
  */
