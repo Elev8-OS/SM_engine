@@ -72,7 +72,7 @@ export function validateCard(card) {
     for (const m of card.messages) {
       if (!m || !['guest', 'host'].includes(m.who)) throw new HttpError(400, 'chat message.who must be guest or host');
       str(m.name, 'messages.name', 24, true);
-      if (!(m.name.endsWith('*') || (m.who === 'host' && m.name === 'Elev8 AI'))) throw new HttpError(400, 'chat names must be invented and marked with a * at the end');
+      if (!(m.name.endsWith('*') || (m.who === 'host' && ['Eva', 'Elev8 AI'].includes(m.name)))) throw new HttpError(400, 'chat names must be invented and marked with a * at the end');
       str(m.text, 'messages.text', 230, true);
     }
   }

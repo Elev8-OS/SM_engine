@@ -121,6 +121,7 @@ await t('chat card: invented names with *, footer, prompt rules, privacy guard',
   assert.doesNotMatch(buildPrompt(questionCard({ question: 'x', points: ['y'] }).facts), /Gesprächsausschnitt/);
   assert.throws(() => validateCard(chatCard({ messages: ['guest::Mara::Hallo'] }).card), /marked with a \*/);
   assert.doesNotThrow(() => validateCard(chatCard({ messages: ['guest::Mara*::Hallo', 'host::Elev8 AI::Gern geschehen. Herzliche Grüße, Elev8 AI'] }).card));
+  assert.doesNotThrow(() => validateCard(chatCard({ messages: ['guest::Mara*::Hallo', 'host::Eva::Herzliche Grüße, Eva'] }).card));
   assert.throws(() => validateCard(chatCard({ messages: ['guest::Elev8 AI::Hallo'] }).card), /marked with a \*/);
   assert.throws(() => guardJob({ card: chatCard({ messages: ['guest::Mara*::Schreib mir an mara@example.com'] }).card }), /email/);
   assert.throws(() => validateCard(chatCard({ messages: ['gast::Mara*::Hallo'] }).card), /guest or host/);
