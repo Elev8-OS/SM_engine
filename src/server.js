@@ -13,7 +13,7 @@ import { seedProperties } from './seed.js';
 import { planNext, planAvailability } from './planner.js';
 import { resolveAutoRun, noteRun, draftingRoutes } from './drafting.js';
 import { renderPost, listPosts, postView, draftToGhl, setStatus } from './posts.js';
-import { ghlConfigured, listAccounts, listGhlPosts, listUsers, getStatistics } from './ghl.js';
+import { createPlatformDraft, ghlConfigured, listAccounts, listGhlPosts, listUsers, getStatistics } from './ghl.js';
 import { goHandler, clickStats } from './links.js';
 import { agentPublic, agentPrivate } from './agent/routes.js';
 import { insightsRoutes } from './insights.js';
@@ -222,6 +222,7 @@ app.get('/catalog/stats', needDb, ah(async (_req, res) => {
 const needGhlBase = (_req, _res, next) => (process.env.GHL_API_TOKEN && process.env.GHL_LOCATION_ID ? next() : next(new HttpError(409, 'Set GHL_API_TOKEN and GHL_LOCATION_ID first')));
 app.get('/ghl/accounts', needGhlBase, ah(async (_req, res) => res.json(await listAccounts())));
 app.get('/ghl/posts', needGhlBase, ah(async (_req, res) => res.json(await listGhlPosts(String(_req.query.type || 'all')))));
+app.get('/ghl/test-linkedin-draft', needGhlBase, ah(async (_req, res) => res.json(await createPlatformDraft({ platform: 'linkedin', summary: 'TEST Entwurf (bitte löschen) ' + new Date().toISOString() }))));
 app.get('/ghl/users', needGhlBase, ah(async (_req, res) => res.json(await listUsers())));
 
 // Numbers for the dashboard: GHL social analytics and tracked link clicks.
