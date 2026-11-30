@@ -103,7 +103,8 @@ export async function createPlatformDraft({ platform, summary, mediaUrls = [], t
     const res = await fetch(`${BASE}/social-media-posting/${process.env.GHL_LOCATION_ID}/posts`, { method: 'POST', headers: headers(), body: JSON.stringify(body), signal: AbortSignal.timeout(60000) });
     const json = await res.json().catch(() => ({}));
     const id = json?.results?.post?._id || json?.results?.post?.id || json?.post?._id || json?.id || null;
-    return { ok: res.ok, status: res.status, id, response: res.ok ? undefined : json };
+    // Always keep a short copy of GHL's answer, so a 201 without a post id can be told apart from a real draft.
+    return { ok: res.ok, status: res.status, id, response: res.ok && id ? undefined : JSON.stringify(json).slice(0, 800), sent: { accountIds: body.accountIds, status: body.status, type: body.type, userId: body.userId, media: body.media.length } };
   } catch (e) {
     return { ok: false, error: String(e.message || e) };
   }
