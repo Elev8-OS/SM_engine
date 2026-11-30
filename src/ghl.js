@@ -155,7 +155,7 @@ export async function listAccounts() {
 }
 
 /** Latest Social Planner posts (draft or not) with their account ids, to find the id of an account the accounts list does not show. */
-export async function listPosts() {
+export async function listGhlPosts() {
   const res = await fetch(`${BASE}/social-media-posting/${process.env.GHL_LOCATION_ID}/posts/list`, {
     method: 'POST',
     headers: headers(),
