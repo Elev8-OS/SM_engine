@@ -88,8 +88,9 @@ export async function createDrafts(post, mediaUrls) {
  * Without that account nothing is sent and the answer says so.
  */
 export async function createPlatformDraft({ platform, summary, mediaUrls = [], type = 'post' }) {
-  const accountId = (accounts() || {})[platform];
-  if (!accountId) return { ok: false, skipped: `No ${platform} account in GHL_ACCOUNT_IDS. Connect it in GHL first.` };
+  // A separate variable per platform (GHL_LINKEDIN_ACCOUNT_ID) keeps the LinkedIn account out of GHL_ACCOUNT_IDS, whose accounts receive every Instagram/Facebook post.
+  const accountId = process.env[`GHL_${platform.toUpperCase()}_ACCOUNT_ID`] || (accounts() || {})[platform];
+  if (!accountId) return { ok: false, skipped: `No ${platform} account. Set GHL_${platform.toUpperCase()}_ACCOUNT_ID (or add it to GHL_ACCOUNT_IDS). Connect it in GHL first.` };
   const body = {
     accountIds: [accountId],
     summary,
@@ -151,6 +152,20 @@ export async function listAccounts() {
   if (!res.ok) return { ok: false, status: res.status, response: json };
   const accounts = (json?.results?.accounts || []).map((a) => ({ id: a.id, platform: a.platform, type: a.type, name: a.name, active: a.active, expired: a.isExpired, ignore_messages: a.facebookIgnoreMessages, connection: a.connectionSource, missing_scopes: a.meta?.missingScopes, can_read_stats: a.hasStatisticsPermissions }));
   return { ok: true, accounts };
+}
+
+/** Latest Social Planner posts (draft or not) with their account ids, to find the id of an account the accounts list does not show. */
+export async function listPosts() {
+  const res = await fetch(`${BASE}/social-media-posting/${process.env.GHL_LOCATION_ID}/posts/list`, {
+    method: 'POST',
+    headers: headers(),
+    body: JSON.stringify({ type: 'all', skip: '0', limit: '10', fromDate: '2020-01-01T00:00:00.000Z', toDate: '2030-01-01T00:00:00.000Z', includeUsers: 'false' }),
+    signal: AbortSignal.timeout(30000)
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) return { ok: false, status: res.status, response: json };
+  const posts = (json?.results?.posts || []).map((p) => ({ id: p._id || p.id, status: p.status, accountIds: p.accountIds, platform: p.platform, summary: String(p.summary || '').slice(0, 60), createdAt: p.createdAt }));
+  return { ok: true, posts };
 }
 
 /** Users of the configured location, to find GHL_USER_ID. */
