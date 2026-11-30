@@ -88,8 +88,9 @@ export async function createDrafts(post, mediaUrls) {
  * Without that account nothing is sent and the answer says so.
  */
 export async function createPlatformDraft({ platform, summary, mediaUrls = [], type = 'post' }) {
-  const accountId = (accounts() || {})[platform];
-  if (!accountId) return { ok: false, skipped: `No ${platform} account in GHL_ACCOUNT_IDS. Connect it in GHL first.` };
+  // A separate variable per platform (GHL_LINKEDIN_ACCOUNT_ID) keeps the LinkedIn account out of GHL_ACCOUNT_IDS, whose accounts receive every Instagram/Facebook post.
+  const accountId = process.env[`GHL_${platform.toUpperCase()}_ACCOUNT_ID`] || (accounts() || {})[platform];
+  if (!accountId) return { ok: false, skipped: `No ${platform} account. Set GHL_${platform.toUpperCase()}_ACCOUNT_ID (or add it to GHL_ACCOUNT_IDS). Connect it in GHL first.` };
   const body = {
     accountIds: [accountId],
     summary,
