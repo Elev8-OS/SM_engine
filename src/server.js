@@ -221,7 +221,7 @@ app.get('/catalog/stats', needDb, ah(async (_req, res) => {
 // Helpers to find the ids needed for GHL_ACCOUNT_IDS and GHL_USER_ID. Need only GHL_API_TOKEN and GHL_LOCATION_ID.
 const needGhlBase = (_req, _res, next) => (process.env.GHL_API_TOKEN && process.env.GHL_LOCATION_ID ? next() : next(new HttpError(409, 'Set GHL_API_TOKEN and GHL_LOCATION_ID first')));
 app.get('/ghl/accounts', needGhlBase, ah(async (_req, res) => res.json(await listAccounts())));
-app.get('/ghl/posts', needGhlBase, ah(async (_req, res) => res.json(await listGhlPosts())));
+app.get('/ghl/posts', needGhlBase, ah(async (_req, res) => res.json(await listGhlPosts(String(_req.query.type || 'all')))));
 app.get('/ghl/users', needGhlBase, ah(async (_req, res) => res.json(await listUsers())));
 
 // Numbers for the dashboard: GHL social analytics and tracked link clicks.
