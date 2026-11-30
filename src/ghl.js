@@ -155,11 +155,11 @@ export async function listAccounts() {
 }
 
 /** Latest Social Planner posts (draft or not) with their account ids, to find the id of an account the accounts list does not show. */
-export async function listGhlPosts() {
+export async function listGhlPosts(type = 'all') {
   const res = await fetch(`${BASE}/social-media-posting/${process.env.GHL_LOCATION_ID}/posts/list`, {
     method: 'POST',
     headers: headers(),
-    body: JSON.stringify({ type: 'all', skip: '0', limit: '10', fromDate: '2020-01-01T00:00:00.000Z', toDate: '2030-01-01T00:00:00.000Z', includeUsers: 'false' }),
+    body: JSON.stringify({ type, skip: '0', limit: '10', fromDate: '2020-01-01T00:00:00.000Z', toDate: '2030-01-01T00:00:00.000Z', includeUsers: 'false' }),
     signal: AbortSignal.timeout(30000)
   });
   const json = await res.json().catch(() => ({}));
