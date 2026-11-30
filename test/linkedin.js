@@ -156,4 +156,13 @@ await t('bad cards are refused', async () => {
   await assert.rejects(() => renderCard({ type: 'stat', title: 'x', value: '1', caption: 'c' }, 'wide'), /format/);
 });
 
+{
+  const card = { type: 'steps', tag: 'Guest Journey', title: 'Vor der Ankunft', steps: [{ title: 'Buchung', text: 'Infos gehen automatisch raus.' }, { title: 'Check-in' }] };
+  validateCard(card);
+  assert.throws(() => validateCard({ ...card, steps: [] }), /1 to 4 steps/);
+  const buf = await renderCard(card, 'portrait');
+  assert.ok(buf.length > 1000);
+  n++;
+}
+
 console.log(`${n} linkedin tests passed`);

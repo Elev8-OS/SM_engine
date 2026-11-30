@@ -17,7 +17,7 @@ const LOGO = new URL('../assets/brand/elev8-logo.svg', import.meta.url);
 
 /** portrait = 4:5 (default), square = 1:1 */
 export const CARD_FORMATS = { portrait: { height: 1350, scale: 1 }, square: { height: 1080, scale: 0.8 } };
-export const CARD_TYPES = ['bars', 'stat', 'question', 'compare', 'chat'];
+export const CARD_TYPES = ['bars', 'stat', 'question', 'compare', 'chat', 'steps'];
 
 const text = (x, y, str, { fs, weight = 500, fill = INK, anchor = 'start' }) =>
   `<text x="${Math.round(x)}" y="${Math.round(y)}" font-family="${FONT}" font-size="${Math.round(fs)}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}">${esc(str)}</text>`;
@@ -74,6 +74,13 @@ export function validateCard(card) {
       str(m.name, 'messages.name', 24, true);
       if (!(m.name.endsWith('*') || (m.who === 'host' && ['Eva', 'Elev8 AI'].includes(m.name)))) throw new HttpError(400, 'chat names must be invented and marked with a * at the end');
       str(m.text, 'messages.text', 230, true);
+    }
+  }
+  if (card.type === 'steps') {
+    if (!Array.isArray(card.steps) || card.steps.length < 1 || card.steps.length > 4) throw new HttpError(400, 'steps needs 1 to 4 steps');
+    for (const st of card.steps) {
+      str(st.title, 'steps.title', 36, true);
+      str(st.text, 'steps.text', 110);
     }
   }
   if (card.type === 'compare') {
@@ -196,7 +203,23 @@ function chatBody(card, y0, y1, s) {
   return svg;
 }
 
-const BODIES = { bars: barsBody, stat: statBody, question: questionBody, compare: compareBody, chat: chatBody };
+function stepsBody(card, y0, y1, s) {
+  const n = card.steps.length;
+  const rowH = Math.min(Math.round(230 * s), Math.floor((y1 - y0) / n));
+  const r = Math.round(34 * s);
+  let svg = '';
+  if (n > 1) svg += `<rect x="${PAD + r - 2}" y="${Math.round(y0 + r)}" width="4" height="${Math.round((n - 1) * rowH)}" fill="${INK}"/>`;
+  card.steps.forEach((st, i) => {
+    const top = y0 + i * rowH;
+    svg += `<circle cx="${PAD + r}" cy="${Math.round(top + r)}" r="${r}" fill="${YELLOW}"/>` + text(PAD + r, top + r + 14 * s, String(i + 1), { fs: 40 * s, weight: 800, anchor: 'middle' });
+    const x = PAD + r * 2 + 36 * s;
+    svg += text(x, top + r - 2 * s, st.title, { fs: 44 * s, weight: 800 });
+    if (st.text) svg += lines(wrap(st.text, 32 * s, W - x - PAD).slice(0, 3), x, top + r + 44 * s, { fs: 32 * s, weight: 500, fill: GREY, lineHeight: 1.22 }).svg;
+  });
+  return svg;
+}
+
+const BODIES = { steps: stepsBody, bars: barsBody, stat: statBody, question: questionBody, compare: compareBody, chat: chatBody };
 
 /** Render one card as a JPG buffer. format: "portrait" (1080x1350) or "square" (1080x1080). */
 export async function renderCard(card, format = 'portrait') {

@@ -44,6 +44,10 @@ Images are stored in S3 (presigned link, 7 days). Without S3 no GHL draft is cre
 
 `node test/linkedin.js` (renders every card type in both formats into `out/linkedin`).
 
+## Steps card (card type `steps`)
+
+A vertical timeline with 1 to 4 numbered steps (`steps: [{ title, text }]`, title up to 36 characters, text up to 110). Used for journeys and how-tos, rendered with `renderCard`. Several cards can be put into one PDF for a LinkedIn document post.
+
 ## Chat excerpt card (`source: "chat"`)
 
 A short excerpt of a real conversation, shown as two or three chat bubbles. Used for guest questions (Hostbuddy) and customer questions.
